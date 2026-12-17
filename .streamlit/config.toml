@@ -5,6 +5,8 @@ gatherUsageStats = false
 [client]
 # Vis aldrig tekniske fejldetaljer (stack traces) til brugeren.
 showErrorDetails = "none"
+# Skjul Deploy-knappen og udviklermenuerne. De er til udvikleren, ikke til brugerne.
+toolbarMode = "minimal"
 
 [server]
 # Max upload i MB. Matcher grænsen i parser.py.
