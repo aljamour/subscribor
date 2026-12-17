@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from subscribor.detector import find_subscriptions, transactions_for
+from subscribor.detector import find_subscriptions, transactions_for, upcoming_renewals
 from subscribor.parser import CSVFormatError, load_many
 
 SAMPLE_FILE = Path(__file__).parent / "sample_data" / "eksempel_kontoudtog.csv"
@@ -34,8 +34,8 @@ def analyse(files: tuple[tuple[str, bytes], ...]) -> tuple[pd.DataFrame, pd.Data
     return transactions, find_subscriptions(transactions)
 
 
-def get_input_files() -> tuple[tuple[str, bytes], ...] | None:
-    """Vis upload i sidebaren og returnér de valgte filer som (navn, bytes)."""
+def get_input_files() -> tuple[tuple[tuple[str, bytes], ...], bool] | None:
+    """Vis upload i sidebaren. Returnér filerne som (navn, bytes) og om det er eksempeldata."""
     with st.sidebar:
         st.header("1. Hent dit kontoudtog")
         st.markdown(
@@ -49,9 +49,9 @@ def get_input_files() -> tuple[tuple[str, bytes], ...] | None:
         st.caption("🔒 Filerne gemmes ikke på disk og slettes fra hukommelsen efter højst en time.")
 
     if uploaded:
-        return tuple((f.name, f.getvalue()) for f in uploaded)
+        return tuple((f.name, f.getvalue()) for f in uploaded), False
     if use_sample:
-        return ((SAMPLE_FILE.name, SAMPLE_FILE.read_bytes()),)
+        return ((SAMPLE_FILE.name, SAMPLE_FILE.read_bytes()),), True
     return None
 
 
@@ -70,6 +70,18 @@ def show_overview(active: pd.DataFrame, subscriptions: pd.DataFrame) -> None:
         st.warning(
             f"**{row['Navn']}** er steget {row['Prisændring %']:.0f} % "
             f"siden {row['Første betaling']:%d.%m.%Y} og koster nu {kr(row['Beløb'])}"
+        )
+
+
+def show_renewals(subscriptions: pd.DataFrame, today: pd.Timestamp) -> None:
+    """Advar om kvartalsvise/halvårlige/årlige abonnementer, der fornyes inden for 30 dage."""
+    for _, row in upcoming_renewals(subscriptions, today).iterrows():
+        days = int(row["Dage til fornyelse"])
+        when = "i dag" if days == 0 else f"om ca. {days} dage"
+        st.info(
+            f"📅 **{row['Navn']}** ({row['Frekvens'].lower()}, {kr(row['Beløb'])}) fornyes "
+            f"{when}, omkring {row['Næste forventede']:%d.%m.%Y}. "
+            "Opsig inden da, hvis du ikke bruger det."
         )
 
 
@@ -161,10 +173,11 @@ def main() -> None:
         "om året, og opdag prisstigninger og betalinger du har glemt."
     )
 
-    files = get_input_files()
-    if files is None:
+    selection = get_input_files()
+    if selection is None:
         st.info("⬅️ Upload et kontoudtog eller slå eksempeldata til for at komme i gang.")
         return
+    files, is_sample = selection
 
     try:
         with st.spinner("Analyserer posteringer ..."):
@@ -195,6 +208,11 @@ def main() -> None:
     stopped = subscriptions[subscriptions["Status"] == "Stoppet"]
 
     show_overview(active, subscriptions)
+    # Fornyelser regnes fra dags dato. Eksempeldata dækker en fast periode, så der lader vi
+    # som om, at "i dag" er den sidste dato i filen. Ellers ville demoen forældes.
+    last_date = pd.Timestamp(transactions["date"].max())
+    today = last_date if is_sample else pd.Timestamp.today().normalize()
+    show_renewals(subscriptions, today)
     if not active.empty:
         show_table_and_savings(active)
         show_chart(active)
