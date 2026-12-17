@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 random.seed(42)  # samme fil hver gang
-START = date(2025, 11, 1)
+START = date(2025, 1, 1)
 END = date(2026, 12, 15)
 OUTPUT = Path(__file__).resolve().parent.parent / "sample_data" / "eksempel_kontoudtog.csv"
 
@@ -48,9 +48,10 @@ rows += monthly(20, "BS TELIA MOBIL", 179.00)
 rows += monthly(12, "VISA APPLE.COM/BILL", 9.00)
 rows += monthly(12, "VISA APPLE.COM/BILL", 59.00)  # to Apple-abonnementer
 rows += monthly(25, "Dankort-nota TV 2 PLAY", 99.00)
-rows += every(91, date(2025, 11, 10), "Betalingsservice TRYG FORSIKRING", 1245.00)
-rows += every(365, date(2025, 12, 2), "VISA DROPBOX*ANNUAL", 1199.00)
-rows += every(7, date(2025, 11, 4), "MobilePay Avisbud lørdagsavis", 45.00)
+rows += every(91, date(2025, 2, 10), "Betalingsservice TRYG FORSIKRING", 1245.00)
+rows += every(365, date(2025, 1, 3), "VISA DROPBOX*ANNUAL", 1199.00)
+rows += every(182, date(2025, 1, 8), "Betalingsservice ALM. BRAND BILFORSIKRING", 2340.00)
+rows += every(7, date(2025, 1, 4), "MobilePay Avisbud lørdagsavis", 45.00)
 
 # Løn og almindeligt forbrug (støj, som ikke må blive til abonnementer).
 d = START
