@@ -1,6 +1,6 @@
 import pytest
 
-from abonnementsjaeger.parser import CSVFormatError, load_many, load_transactions, parse_amount
+from subscribor.parser import CSVFormatError, load_many, load_transactions, parse_amount
 
 
 @pytest.mark.parametrize("raw, expected", [

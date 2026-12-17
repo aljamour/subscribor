@@ -1,4 +1,4 @@
-# 🔎 Abonnementsjægeren
+# 🔎 Subscribor
 
 **Find alle dine abonnementer og faste betalinger direkte fra bankens CSV-eksport.**
 
@@ -6,7 +6,7 @@ De fleste danskere har flere abonnementer, end de tror: streaming, fitness, apps
 De trækkes automatisk, priserne stiger stille og roligt, og man glemmer at opsige dem.
 Bankernes apps viser posteringer én ad gangen, men giver ikke et samlet overblik over *faste* betalinger.
 
-Abonnementsjægeren læser din kontoudskrift og finder selv:
+Subscribor læser din kontoudskrift og finder selv:
 
 - **Alle tilbagevendende betalinger**: ugentlige, hver 14. dag, månedlige, kvartalsvise, halvårlige og årlige
 - **Hvad de koster pr. måned og pr. år** i alt
@@ -19,7 +19,7 @@ Alt kører lokalt. Filen gemmes ikke og sendes ingen steder hen (heller ikke bru
 
 ## Hvorfor ikke bare bruge en eksisterende app?
 
-| | Abonnementsjægeren | Bankens app | Budget-apps (fx Spiir-lignende) |
+| | Subscribor | Bankens app | Budget-apps (fx Spiir-lignende) |
 |---|---|---|---|
 | Finder abonnementer automatisk | ✅ | ❌/delvist | ✅ |
 | Kræver ikke login/adgang til din bank | ✅ | – | ❌ (kræver bankadgang) |
@@ -32,8 +32,8 @@ Alt kører lokalt. Filen gemmes ikke og sendes ingen steder hen (heller ikke bru
 Kræver Python 3.11 eller nyere.
 
 ```bash
-git clone <dit-repo-link>
-cd abonnementsjaeger
+git clone https://github.com/aljamour/subscribor.git
+cd subscribor
 python -m venv .venv
 # Windows:
 .venv\Scripts\activate
@@ -64,9 +64,9 @@ Appen genkender automatisk:
 CSV-fil(er) ─▶ parser.py ─▶ [date, description, amount] ─▶ detector.py ─▶ abonnementer ─▶ app.py (UI)
 ```
 
-1. **`abonnementsjaeger/parser.py`** gætter filens format og laver en ensartet tabel.
+1. **`subscribor/parser.py`** gætter filens format og laver en ensartet tabel.
    Ved flere filer fjernes posteringer, der optræder i begge (overlappende perioder).
-2. **`abonnementsjaeger/detector.py`**:
+2. **`subscribor/detector.py`**:
    - Renser teksten, så `Dankort-nota NETFLIX.COM 4521` og `VISA/DANKORT Netflix.com` bliver til samme nøgle (`netflix.com`).
    - Grupperer udgifter pr. nøgle og måler dagene mellem betalinger.
    - Hvis mindst 75 % af intervallerne passer til en frekvens (fx 30 ± 5 dage) og beløbene ligger inden for 40 % af medianen, er det et abonnement.

@@ -1,4 +1,4 @@
-"""Abonnementsjægeren: find dine faste betalinger i bankens CSV-eksport.
+"""Subscribor: find dine faste betalinger i bankens CSV-eksport.
 
 Start med:  streamlit run app.py
 """
@@ -11,8 +11,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from abonnementsjaeger.detector import find_subscriptions, transactions_for
-from abonnementsjaeger.parser import CSVFormatError, load_many
+from subscribor.detector import find_subscriptions, transactions_for
+from subscribor.parser import CSVFormatError, load_many
 
 SAMPLE_FILE = Path(__file__).parent / "sample_data" / "eksempel_kontoudtog.csv"
 
@@ -129,8 +129,8 @@ def show_details(transactions: pd.DataFrame, subscriptions: pd.DataFrame) -> Non
 
 
 def main() -> None:
-    st.set_page_config(page_title="Abonnementsjægeren", page_icon="🔎", layout="wide")
-    st.title("🔎 Abonnementsjægeren")
+    st.set_page_config(page_title="Subscribor", page_icon="🔎", layout="wide")
+    st.title("🔎 Subscribor")
     st.markdown("Find alle dine abonnementer og faste betalinger, se hvad de koster "
                 "om året, og opdag prisstigninger og betalinger du har glemt.")
 

@@ -3,13 +3,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from abonnementsjaeger.detector import (
+from subscribor.detector import (
     classify_intervals,
     find_subscriptions,
     merchant_key,
     transactions_for,
 )
-from abonnementsjaeger.parser import load_transactions
+from subscribor.parser import load_transactions
 
 SAMPLE = Path(__file__).resolve().parent.parent / "sample_data" / "eksempel_kontoudtog.csv"
 
