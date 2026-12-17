@@ -213,3 +213,33 @@ def transactions_for(transactions: pd.DataFrame, name: str) -> pd.DataFrame:
         amount = float(amount_match.group(1).replace(",", "."))
         matches = matches[matches["amount"].abs().round(2) == amount]
     return matches.sort_values("date", ascending=False)
+
+
+# Fornyelser: kun abonnementer, der trækkes sjældent (kvartalsvis eller sjældnere). Månedlige
+# fornyes hele tiden, så en advarsel om dem ville bare være støj. Sjældne betalinger er ofte
+# store beløb, som man har glemt, at man har sagt ja til, fx et årligt Dropbox-abonnement.
+MIN_INTERVAL_FOR_RENEWAL_WARNING = 91
+RENEWAL_WARNING_DAYS = 30
+FREQUENCY_DAYS = {freq.name: freq.days for freq in FREQUENCIES}
+
+
+def upcoming_renewals(
+    subscriptions: pd.DataFrame, today: pd.Timestamp, within_days: int = RENEWAL_WARNING_DAYS
+) -> pd.DataFrame:
+    """Find aktive, sjældne abonnementer, der forventes fornyet inden for within_days dage.
+
+    Returnerer abonnementerne med en ekstra kolonne "Dage til fornyelse", nærmeste først.
+    """
+    if subscriptions.empty:
+        return subscriptions
+    active = subscriptions[subscriptions["Status"] == "Aktiv"]
+    interval_days = active["Frekvens"].map(FREQUENCY_DAYS)
+    days_until = (pd.to_datetime(active["Næste forventede"]) - today).dt.days
+    soon = (
+        (interval_days >= MIN_INTERVAL_FOR_RENEWAL_WARNING)
+        & (days_until >= 0)
+        & (days_until <= within_days)
+    )
+    result = active[soon].copy()
+    result["Dage til fornyelse"] = days_until[soon]
+    return result.sort_values("Dage til fornyelse")

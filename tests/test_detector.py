@@ -8,6 +8,7 @@ from subscribor.detector import (
     find_subscriptions,
     merchant_key,
     transactions_for,
+    upcoming_renewals,
 )
 from subscribor.parser import load_transactions
 
@@ -118,3 +119,32 @@ def test_sample_file_end_to_end():
     # Almindelige indkøb må ikke blive fundet som abonnementer.
     assert not any(n.startswith(("Netto", "Rema", "Dsb", "Wolt")) for n in names)
     assert result.set_index("Navn").loc["Viaplay", "Status"] == "Stoppet"
+
+
+def yearly_and_monthly():
+    """Et årligt abonnement (sidst betalt 10.01.2026) og et månedligt."""
+    rows = [("2025-01-10", "Dropbox", -1199), ("2026-01-10", "Dropbox", -1199)]
+    rows += [(f"2026-{m:02d}-05", "Netflix", -149) for m in range(1, 13)]
+    return find_subscriptions(make(rows))
+
+
+def test_upcoming_renewal_within_30_days():
+    renewals = upcoming_renewals(yearly_and_monthly(), pd.Timestamp("2026-12-20"))
+    # Næste Dropbox-betaling forventes 10.01.2027, altså om 21 dage.
+    assert list(renewals["Navn"]) == ["Dropbox"]
+    assert renewals.iloc[0]["Dage til fornyelse"] == 21
+
+
+def test_no_renewal_warning_outside_window_or_for_monthly():
+    subs = yearly_and_monthly()
+    # For tidligt: fornyelsen er mere end 30 dage væk. Netflix er månedlig og skal aldrig med.
+    assert upcoming_renewals(subs, pd.Timestamp("2026-11-01")).empty
+    # For sent: datoen er passeret, så den er allerede fornyet (eller opsagt).
+    assert upcoming_renewals(subs, pd.Timestamp("2027-01-15")).empty
+
+
+def test_sample_file_has_upcoming_renewals():
+    transactions = load_transactions(SAMPLE.read_bytes())
+    subs = find_subscriptions(transactions)
+    renewals = upcoming_renewals(subs, pd.Timestamp(transactions["date"].max()))
+    assert {"Dropbox Annual", "Alm Brand Bilforsikring"} <= set(renewals["Navn"])
