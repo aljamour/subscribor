@@ -1,4 +1,4 @@
-# 🔎 Subscribor
+# Subscribor
 
 **Find alle dine abonnementer og faste betalinger direkte fra bankens CSV-eksport.**
 
