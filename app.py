@@ -38,8 +38,9 @@ def get_input_files() -> tuple[tuple[str, bytes], ...] | None:
             "Eksportér dine posteringer som **CSV** fra din netbank "
             "(gerne 12+ måneder). Du kan uploade flere konti på én gang."
         )
-        uploaded = st.file_uploader("Upload CSV-fil(er)", type=["csv", "txt"],
-                                    accept_multiple_files=True)
+        uploaded = st.file_uploader(
+            "Upload CSV-fil(er)", type=["csv", "txt"], accept_multiple_files=True
+        )
         use_sample = st.toggle("Brug eksempeldata i stedet", value=not uploaded)
         st.caption("🔒 Filerne behandles kun i hukommelsen og gemmes ikke.")
 
@@ -52,8 +53,9 @@ def get_input_files() -> tuple[tuple[str, bytes], ...] | None:
 
 def show_overview(active: pd.DataFrame, subscriptions: pd.DataFrame) -> None:
     """Nøgletal øverst på siden."""
-    increases = subscriptions[(subscriptions["Status"] == "Aktiv")
-                              & (subscriptions["Prisændring %"] > 0)]
+    increases = subscriptions[
+        (subscriptions["Status"] == "Aktiv") & (subscriptions["Prisændring %"] > 0)
+    ]
     cols = st.columns(4)
     cols[0].metric("Aktive", len(active))
     cols[1].metric("Pr. måned", kr(active["Pr. måned"].sum(), decimals=0))
@@ -61,8 +63,10 @@ def show_overview(active: pd.DataFrame, subscriptions: pd.DataFrame) -> None:
     cols[3].metric("Steget i pris", len(increases))
 
     for _, row in increases.iterrows():
-        st.warning(f"**{row['Navn']}** er steget {row['Prisændring %']:.0f} % "
-                   f"siden {row['Første betaling']:%d.%m.%Y} og koster nu {kr(row['Beløb'])}")
+        st.warning(
+            f"**{row['Navn']}** er steget {row['Prisændring %']:.0f} % "
+            f"siden {row['Første betaling']:%d.%m.%Y} og koster nu {kr(row['Beløb'])}"
+        )
 
 
 def show_table_and_savings(active: pd.DataFrame) -> None:
@@ -93,24 +97,37 @@ def show_table_and_savings(active: pd.DataFrame) -> None:
 
     chosen = edited[edited["Opsig?"]]
     if not chosen.empty:
-        st.success(f"Ved at opsige {len(chosen)} abonnement(er) sparer du "
-                   f"**{kr(chosen['Pr. måned'].sum())} om måneden** og "
-                   f"**{kr(chosen['Pr. år'].sum())} om året**.")
+        st.success(
+            f"Ved at opsige {len(chosen)} abonnement(er) sparer du "
+            f"**{kr(chosen['Pr. måned'].sum())} om måneden** og "
+            f"**{kr(chosen['Pr. år'].sum())} om året**."
+        )
 
     csv = edited.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
-    st.download_button("⬇️ Download oversigten (CSV til Excel)", csv,
-                       file_name="mine_abonnementer.csv", mime="text/csv")
+    st.download_button(
+        "⬇️ Download oversigten (CSV til Excel)",
+        csv,
+        file_name="mine_abonnementer.csv",
+        mime="text/csv",
+    )
 
 
 def show_chart(active: pd.DataFrame) -> None:
     """Søjlediagram over, hvad hvert abonnement koster om året."""
     st.subheader("Hvad koster de om året?")
     chart_data = active.sort_values("Pr. år")
-    fig = px.bar(chart_data, x="Pr. år", y="Navn", orientation="h", text="Pr. år",
-                 labels={"Pr. år": "Kr. pr. år", "Navn": ""})
+    fig = px.bar(
+        chart_data,
+        x="Pr. år",
+        y="Navn",
+        orientation="h",
+        text="Pr. år",
+        labels={"Pr. år": "Kr. pr. år", "Navn": ""},
+    )
     fig.update_traces(texttemplate="%{text:,.0f} kr.", textposition="outside", cliponaxis=False)
-    fig.update_layout(height=max(250, 40 * len(chart_data)), margin=dict(l=0, r=40, t=10, b=0),
-                      separators=",.")  # dansk talformat: 1.234,5
+    fig.update_layout(
+        height=max(250, 40 * len(chart_data)), margin=dict(l=0, r=40, t=10, b=0), separators=",."
+    )  # dansk talformat: 1.234,5
     st.plotly_chart(fig, width="stretch")
 
 
@@ -121,18 +138,24 @@ def show_details(transactions: pd.DataFrame, subscriptions: pd.DataFrame) -> Non
     rows = transactions_for(transactions, name)
     st.dataframe(
         rows.assign(amount=rows["amount"].abs()).rename(
-            columns={"date": "Dato", "description": "Tekst", "amount": "Beløb"}),
-        hide_index=True, width="stretch",
-        column_config={"Dato": st.column_config.DateColumn(format="DD.MM.YYYY"),
-                       "Beløb": st.column_config.NumberColumn(format="%.2f kr.")},
+            columns={"date": "Dato", "description": "Tekst", "amount": "Beløb"}
+        ),
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Dato": st.column_config.DateColumn(format="DD.MM.YYYY"),
+            "Beløb": st.column_config.NumberColumn(format="%.2f kr."),
+        },
     )
 
 
 def main() -> None:
     st.set_page_config(page_title="Subscribor", page_icon="🔎", layout="wide")
     st.title("🔎 Subscribor")
-    st.markdown("Find alle dine abonnementer og faste betalinger, se hvad de koster "
-                "om året, og opdag prisstigninger og betalinger du har glemt.")
+    st.markdown(
+        "Find alle dine abonnementer og faste betalinger, se hvad de koster "
+        "om året, og opdag prisstigninger og betalinger du har glemt."
+    )
 
     files = get_input_files()
     if files is None:
@@ -150,8 +173,10 @@ def main() -> None:
     st.caption(f"Analyseret {len(transactions)} posteringer fra perioden {period}.")
 
     if subscriptions.empty:
-        st.info("Der blev ikke fundet nogen faste betalinger. Prøv at uploade en længere "
-                "periode (mindst 3 måneder for månedlige abonnementer).")
+        st.info(
+            "Der blev ikke fundet nogen faste betalinger. Prøv at uploade en længere "
+            "periode (mindst 3 måneder for månedlige abonnementer)."
+        )
         return
 
     active = subscriptions[subscriptions["Status"] == "Aktiv"].drop(columns="Status")
@@ -164,8 +189,11 @@ def main() -> None:
 
     if not stopped.empty:
         with st.expander(f"Stoppede betalinger ({len(stopped)}): tjek at de faktisk er opsagt"):
-            st.dataframe(stopped[["Navn", "Frekvens", "Beløb", "Seneste betaling", "Brugt i alt"]],
-                         hide_index=True, width="stretch")
+            st.dataframe(
+                stopped[["Navn", "Frekvens", "Beløb", "Seneste betaling", "Brugt i alt"]],
+                hide_index=True,
+                width="stretch",
+            )
 
     show_details(transactions, subscriptions)
 

@@ -3,15 +3,18 @@ import pytest
 from subscribor.parser import CSVFormatError, load_many, load_transactions, parse_amount
 
 
-@pytest.mark.parametrize("raw, expected", [
-    ("-1.234,56", -1234.56),
-    ("-129,00", -129.0),
-    ("-1234.56", -1234.56),
-    ("1,234.56", 1234.56),
-    ("kr. -99,00", -99.0),
-    ("-1.234", -1234.0),
-    ("24500", 24500.0),
-])
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("-1.234,56", -1234.56),
+        ("-129,00", -129.0),
+        ("-1234.56", -1234.56),
+        ("1,234.56", 1234.56),
+        ("kr. -99,00", -99.0),
+        ("-1.234", -1234.0),
+        ("24500", 24500.0),
+    ],
+)
 def test_parse_amount(raw, expected):
     assert parse_amount(raw) == expected
 

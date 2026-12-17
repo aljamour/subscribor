@@ -18,11 +18,11 @@ import pandas as pd
 
 @dataclass(frozen=True)
 class Frequency:
-    name: str              # vises til brugeren
-    days: int              # forventet antal dage mellem betalinger
-    tolerance: int         # hvor mange dage en betaling må afvige
-    per_year: float        # antal betalinger pr. år
-    min_payments: int      # mindst så mange betalinger før vi tror på det
+    name: str  # vises til brugeren
+    days: int  # forventet antal dage mellem betalinger
+    tolerance: int  # hvor mange dage en betaling må afvige
+    per_year: float  # antal betalinger pr. år
+    min_payments: int  # mindst så mange betalinger før vi tror på det
 
 
 FREQUENCIES = [
@@ -44,9 +44,19 @@ AMOUNT_TOLERANCE = 0.40
 
 # Ord i posteringsteksten, der handler om betalingsmåden og ikke om modtageren.
 NOISE_PATTERNS = [
-    r"dankort-nota", r"visa/dankort", r"mastercard", r"visa", r"dankort",
-    r"betalingsservice", r"\bbs\b", r"mobilepay", r"nota", r"køb", r"kortkøb",
-    r"overførsel", r"www\.",
+    r"dankort-nota",
+    r"visa/dankort",
+    r"mastercard",
+    r"visa",
+    r"dankort",
+    r"betalingsservice",
+    r"\bbs\b",
+    r"mobilepay",
+    r"nota",
+    r"køb",
+    r"kortkøb",
+    r"overførsel",
+    r"www\.",
 ]
 NOISE_REGEX = re.compile("|".join(NOISE_PATTERNS), flags=re.IGNORECASE)
 
@@ -69,8 +79,8 @@ def merchant_key(description: str) -> str:
     'netflix.com'
     """
     text = NOISE_REGEX.sub(" ", description.lower())
-    text = re.sub(r"\d+", " ", text)                 # kortnumre, datoer, referencer
-    text = re.sub(r"[^a-zæøåäöü.&' ]", " ", text)    # behold bogstaver og få tegn
+    text = re.sub(r"\d+", " ", text)  # kortnumre, datoer, referencer
+    text = re.sub(r"[^a-zæøåäöü.&' ]", " ", text)  # behold bogstaver og få tegn
     words = [w.strip(".'&") for w in text.split()]
     return " ".join(w for w in words if len(w) > 1)
 
@@ -146,8 +156,9 @@ def analyse_group(name: str, group: pd.DataFrame, reference_date: pd.Timestamp) 
     }
 
 
-def find_subscriptions(transactions: pd.DataFrame,
-                       reference_date: pd.Timestamp | None = None) -> pd.DataFrame:
+def find_subscriptions(
+    transactions: pd.DataFrame, reference_date: pd.Timestamp | None = None
+) -> pd.DataFrame:
     """Find abonnementer i en tabel med kolonnerne date, description og amount.
 
     reference_date er "i dag" i analysen. Som standard bruges den seneste dato i
@@ -176,8 +187,9 @@ def find_subscriptions(transactions: pd.DataFrame,
         for amount, sub_group in group.groupby(group["amount"].round(2)):
             if len(sub_group) < MIN_SPLIT_PAYMENTS:
                 continue
-            found = analyse_group(f"{display_name(key)} ({format_amount(abs(amount))} kr.)",
-                                  sub_group, reference_date)
+            found = analyse_group(
+                f"{display_name(key)} ({format_amount(abs(amount))} kr.)", sub_group, reference_date
+            )
             if found:
                 results.append(found)
 

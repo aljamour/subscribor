@@ -43,10 +43,10 @@ rows = []
 rows += monthly(3, "Dankort-nota NETFLIX.COM", 129.00, price_change=(date(2026, 6, 1), 149.00))
 rows += monthly(7, "VISA/DANKORT SPOTIFY P2A3B4C5", 119.00, price_change=(date(2026, 9, 1), 129.00))
 rows += monthly(1, "Betalingsservice FITNESS WORLD", 299.00)
-rows += monthly(15, "Dankort-nota Viaplay 4421", 149.00, end=date(2026, 4, 30))   # opsagt
+rows += monthly(15, "Dankort-nota Viaplay 4421", 149.00, end=date(2026, 4, 30))  # opsagt
 rows += monthly(20, "BS TELIA MOBIL", 179.00)
 rows += monthly(12, "VISA APPLE.COM/BILL", 9.00)
-rows += monthly(12, "VISA APPLE.COM/BILL", 59.00)   # to Apple-abonnementer
+rows += monthly(12, "VISA APPLE.COM/BILL", 59.00)  # to Apple-abonnementer
 rows += monthly(25, "Dankort-nota TV 2 PLAY", 99.00)
 rows += every(91, date(2025, 11, 10), "Betalingsservice TRYG FORSIKRING", 1245.00)
 rows += every(365, date(2025, 12, 2), "VISA DROPBOX*ANNUAL", 1199.00)
@@ -58,9 +58,17 @@ while d <= END:
     if d.day == 28:
         rows.append((d, "Løn", 24500.00))
     for _ in range(random.randint(0, 2)):
-        shop = random.choice(["Dankort-nota NETTO 1234", "Dankort-nota REMA 1000 Valby",
-                              "Dankort-nota 7-ELEVEN", "Dankort-nota Føtex Food",
-                              "MobilePay Mads", "Dankort-nota DSB", "VISA Wolt"])
+        shop = random.choice(
+            [
+                "Dankort-nota NETTO 1234",
+                "Dankort-nota REMA 1000 Valby",
+                "Dankort-nota 7-ELEVEN",
+                "Dankort-nota Føtex Food",
+                "MobilePay Mads",
+                "Dankort-nota DSB",
+                "VISA Wolt",
+            ]
+        )
         rows.append((d, shop, -round(random.uniform(25, 650), 2)))
     d += timedelta(days=1)
 

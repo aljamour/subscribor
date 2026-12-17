@@ -21,12 +21,15 @@ def make(rows):
     return df
 
 
-@pytest.mark.parametrize("text, key", [
-    ("Dankort-nota NETFLIX.COM 4521", "netflix.com"),
-    ("VISA/DANKORT Netflix.com 1203", "netflix.com"),
-    ("Betalingsservice FITNESS WORLD", "fitness world"),
-    ("12345678", ""),
-])
+@pytest.mark.parametrize(
+    "text, key",
+    [
+        ("Dankort-nota NETFLIX.COM 4521", "netflix.com"),
+        ("VISA/DANKORT Netflix.com 1203", "netflix.com"),
+        ("Betalingsservice FITNESS WORLD", "fitness world"),
+        ("12345678", ""),
+    ],
+)
 def test_merchant_key(text, key):
     assert merchant_key(text) == key
 
@@ -40,10 +43,14 @@ def test_classify_monthly_and_yearly():
 
 
 def test_finds_monthly_subscription_and_price_increase():
-    df = make([
-        ("2026-01-03", "Netflix", -129), ("2026-02-03", "Netflix", -129),
-        ("2026-03-03", "Netflix", -149), ("2026-04-03", "Netflix", -149),
-    ])
+    df = make(
+        [
+            ("2026-01-03", "Netflix", -129),
+            ("2026-02-03", "Netflix", -129),
+            ("2026-03-03", "Netflix", -149),
+            ("2026-04-03", "Netflix", -149),
+        ]
+    )
     result = find_subscriptions(df)
     assert len(result) == 1
     row = result.iloc[0]
@@ -55,20 +62,29 @@ def test_finds_monthly_subscription_and_price_increase():
 
 
 def test_stopped_subscription():
-    df = make([
-        ("2026-01-15", "Viaplay", -149), ("2026-02-15", "Viaplay", -149),
-        ("2026-03-15", "Viaplay", -149),
-        ("2026-09-01", "Løn", 20000),   # data går til september
-    ])
+    df = make(
+        [
+            ("2026-01-15", "Viaplay", -149),
+            ("2026-02-15", "Viaplay", -149),
+            ("2026-03-15", "Viaplay", -149),
+            ("2026-09-01", "Løn", 20000),  # data går til september
+        ]
+    )
     assert find_subscriptions(df).iloc[0]["Status"] == "Stoppet"
 
 
 def test_ignores_irregular_spending_and_income():
-    df = make([
-        ("2026-01-02", "Netto", -212.5), ("2026-01-05", "Netto", -88.0),
-        ("2026-01-19", "Netto", -430.1), ("2026-02-20", "Netto", -55.0),
-        ("2026-01-28", "Løn", 20000), ("2026-02-28", "Løn", 20000), ("2026-03-28", "Løn", 20000),
-    ])
+    df = make(
+        [
+            ("2026-01-02", "Netto", -212.5),
+            ("2026-01-05", "Netto", -88.0),
+            ("2026-01-19", "Netto", -430.1),
+            ("2026-02-20", "Netto", -55.0),
+            ("2026-01-28", "Løn", 20000),
+            ("2026-02-28", "Løn", 20000),
+            ("2026-03-28", "Løn", 20000),
+        ]
+    )
     assert find_subscriptions(df).empty
 
 
@@ -86,8 +102,16 @@ def test_sample_file_end_to_end():
     transactions = load_transactions(SAMPLE.read_bytes())
     result = find_subscriptions(transactions)
     names = set(result["Navn"])
-    expected = {"Netflix.com", "Spotify", "Fitness World", "Telia Mobil", "Tryg Forsikring",
-                "Dropbox Annual", "Viaplay", "Avisbud Lørdagsavis"}
+    expected = {
+        "Netflix.com",
+        "Spotify",
+        "Fitness World",
+        "Telia Mobil",
+        "Tryg Forsikring",
+        "Dropbox Annual",
+        "Viaplay",
+        "Avisbud Lørdagsavis",
+    }
     assert expected <= names
     # Almindelige indkøb må ikke blive fundet som abonnementer.
     assert not any(n.startswith(("Netto", "Rema", "Dsb", "Wolt")) for n in names)

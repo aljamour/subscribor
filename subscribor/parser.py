@@ -19,15 +19,35 @@ import pandas as pd
 # Mulige kolonnenavne (små bogstaver) for hver af de tre ting, vi skal bruge.
 # Rækkefølgen betyder noget: det første navn, der findes i filen, vinder.
 DATE_COLUMNS = [
-    "dato", "bogført", "bogfoert", "bogføringsdato", "bogforingsdato",
-    "transaktionsdato", "rentedato", "date", "booking date", "posted date",
+    "dato",
+    "bogført",
+    "bogfoert",
+    "bogføringsdato",
+    "bogforingsdato",
+    "transaktionsdato",
+    "rentedato",
+    "date",
+    "booking date",
+    "posted date",
 ]
 DESCRIPTION_COLUMNS = [
-    "tekst", "beskrivelse", "posteringstekst", "modtager", "navn", "text",
-    "description", "merchant", "payee",
+    "tekst",
+    "beskrivelse",
+    "posteringstekst",
+    "modtager",
+    "navn",
+    "text",
+    "description",
+    "merchant",
+    "payee",
 ]
 AMOUNT_COLUMNS = [
-    "beløb", "beloeb", "belob", "beløb dkk", "beløb i dkk", "amount",
+    "beløb",
+    "beloeb",
+    "belob",
+    "beløb dkk",
+    "beløb i dkk",
+    "amount",
     "amount dkk",
 ]
 
@@ -123,8 +143,9 @@ def load_transactions(raw: bytes) -> pd.DataFrame:
     text = decode_bytes(raw)
     delimiter = detect_delimiter(text)
     try:
-        df = pd.read_csv(io.StringIO(text), sep=delimiter, dtype=str,
-                         skip_blank_lines=True, on_bad_lines="skip")
+        df = pd.read_csv(
+            io.StringIO(text), sep=delimiter, dtype=str, skip_blank_lines=True, on_bad_lines="skip"
+        )
     except (pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
         raise CSVFormatError(f"Filen kunne ikke læses som CSV: {exc}") from exc
 
@@ -132,13 +153,21 @@ def load_transactions(raw: bytes) -> pd.DataFrame:
     date_col = find_column(columns, DATE_COLUMNS)
     desc_col = find_column(columns, DESCRIPTION_COLUMNS)
     amount_col = find_column(columns, AMOUNT_COLUMNS)
-    missing = [name for name, col in
-               (("dato", date_col), ("tekst/beskrivelse", desc_col), ("beløb", amount_col))
-               if col is None]
+    missing = [
+        name
+        for name, col in (
+            ("dato", date_col),
+            ("tekst/beskrivelse", desc_col),
+            ("beløb", amount_col),
+        )
+        if col is None
+    ]
     if missing:
         raise CSVFormatError(
-            "Kunne ikke finde kolonne(r) til: " + ", ".join(missing)
-            + ". Fundne kolonner: " + ", ".join(columns)
+            "Kunne ikke finde kolonne(r) til: "
+            + ", ".join(missing)
+            + ". Fundne kolonner: "
+            + ", ".join(columns)
         )
 
     df = df[[date_col, desc_col, amount_col]].dropna(subset=[date_col, amount_col])
@@ -150,11 +179,13 @@ def load_transactions(raw: bytes) -> pd.DataFrame:
     rows = []
     for date_value, description, amount_value in df.itertuples(index=False):
         try:
-            rows.append({
-                "date": datetime.strptime(str(date_value).strip(), date_format),
-                "description": str(description).strip() if pd.notna(description) else "",
-                "amount": parse_amount(amount_value),
-            })
+            rows.append(
+                {
+                    "date": datetime.strptime(str(date_value).strip(), date_format),
+                    "description": str(description).strip() if pd.notna(description) else "",
+                    "amount": parse_amount(amount_value),
+                }
+            )
         except ValueError:
             continue  # fx en "Saldo"-linje nederst i filen
 
