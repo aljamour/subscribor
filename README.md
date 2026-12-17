@@ -29,21 +29,23 @@ Alt kører lokalt. Filen gemmes ikke og sendes ingen steder hen (heller ikke bru
 
 ## Installation
 
-Kræver Python 3.11 eller nyere.
+Kræver [uv](https://docs.astral.sh/uv/getting-started/installation/). uv henter selv en passende Python (3.12 eller nyere).
 
 ```bash
 git clone https://github.com/aljamour/subscribor.git
 cd subscribor
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
+uv sync
+uv run streamlit run app.py
 ```
 
 Appen åbner på http://localhost:8501. Slå "Brug eksempeldata" til for at prøve den uden egne data.
+
+### Med Docker
+
+```bash
+docker build -t subscribor .
+docker run -p 8501:8501 subscribor
+```
 
 ## Sådan henter du din CSV-fil
 
@@ -57,6 +59,23 @@ Appen genkender automatisk:
 - beløb: `-1.234,56`, `-1234.56`, `1,234.56`, `kr. -99,00`
 - datoer: `31.12.2025`, `31-12-2025`, `31/12/2025`, `2025-12-31`
 - kolonnenavne: fx `Dato`/`Bogført`/`Date`, `Tekst`/`Beskrivelse`/`Description`, `Beløb`/`Amount`
+
+## Projektstruktur
+
+```
+subscribor/
+├── app.py                  # Streamlit-brugerfladen
+├── subscribor/
+│   ├── parser.py           # læser bankernes CSV-formater
+│   └── detector.py         # finder abonnementer
+├── tests/                  # pytest
+├── sample_data/            # opdigtet eksempel-kontoudtog
+├── scripts/                # genererer eksempeldata
+├── .streamlit/config.toml  # slår brugsstatistik fra og sætter upload-grænse
+├── pyproject.toml          # afhængigheder og config til ruff, pyright og pytest
+├── uv.lock                 # låste versioner
+└── Dockerfile
+```
 
 ## Sådan virker det
 
@@ -75,17 +94,22 @@ CSV-fil(er) ─▶ parser.py ─▶ [date, description, amount] ─▶ detector.
 3. **`app.py`** er Streamlit-brugerfladen: nøgletal, advarsler om prisstigninger, tabel med "Opsig?"-afkrydsning,
    diagram, stoppede betalinger og de konkrete posteringer bag hvert abonnement.
 
-## Tests
+## Udvikling: tests, lint og typer
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+uv run pytest                # 25 tests
+uv run ruff check .          # lint (regler E, F, I, UP, linjelængde 100)
+uv run ruff format --check . # formatering
+uv run pyright               # typetjek
 ```
+
+Al konfiguration ligger i `pyproject.toml`. Dev-værktøjerne ligger i `[dependency-groups] dev`,
+og præcise versioner er låst i `uv.lock`.
 
 Testene dækker parsing af forskellige bankformater, fejlbeskeder, dublet-håndtering,
 genkendelse af frekvenser, prisstigninger, stoppede abonnementer og at almindelige indkøb *ikke* bliver fundet.
 
-Eksempeldata kan genskabes med `python scripts/generate_sample_data.py` (data er opdigtet).
+Eksempeldata kan genskabes med `uv run python scripts/generate_sample_data.py` (data er opdigtet).
 
 ## Begrænsninger
 
