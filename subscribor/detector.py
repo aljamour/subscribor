@@ -167,15 +167,16 @@ def find_subscriptions(
     expenses = transactions[transactions["amount"] < 0].copy()
     if expenses.empty:
         return pd.DataFrame()
-    if reference_date is None:
-        reference_date = transactions["date"].max()
+    # Ny variabel med en fast type, så pyright ved, at den aldrig er None nedenfor.
+    today = pd.Timestamp(transactions["date"].max()) if reference_date is None else reference_date
 
     expenses["key"] = expenses["description"].astype(str).map(merchant_key)
     expenses = expenses[expenses["key"] != ""]
 
     results = []
     for key, group in expenses.groupby("key"):
-        found = analyse_group(display_name(key), group, reference_date)
+        name = display_name(str(key))
+        found = analyse_group(name, group, today)
         if found:
             results.append(found)
             continue
@@ -188,7 +189,7 @@ def find_subscriptions(
             if len(sub_group) < MIN_SPLIT_PAYMENTS:
                 continue
             found = analyse_group(
-                f"{display_name(key)} ({format_amount(abs(amount))} kr.)", sub_group, reference_date
+                f"{name} ({format_amount(abs(float(amount)))} kr.)", sub_group, today
             )
             if found:
                 results.append(found)

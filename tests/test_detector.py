@@ -35,8 +35,10 @@ def test_merchant_key(text, key):
 
 
 def test_classify_monthly_and_yearly():
-    assert classify_intervals([31, 30, 31, 28], 5).name == "Månedlig"
-    assert classify_intervals([365], 2).name == "Årlig"
+    monthly = classify_intervals([31, 30, 31, 28], 5)
+    yearly = classify_intervals([365], 2)
+    assert monthly is not None and monthly.name == "Månedlig"
+    assert yearly is not None and yearly.name == "Årlig"
     assert classify_intervals([3, 40, 12], 4) is None
     # Kun to månedlige betalinger er for lidt til at være sikker.
     assert classify_intervals([30], 2) is None

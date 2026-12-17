@@ -24,7 +24,8 @@ def test_danish_format_semicolon_cp1252():
     df = load_transactions(csv)
     assert list(df.columns) == ["date", "description", "amount"]
     assert df.loc[0, "amount"] == -129.0
-    assert df.loc[0, "date"].day == 3 and df.loc[0, "date"].month == 11
+    assert df["date"].dt.day.iloc[0] == 3
+    assert df["date"].dt.month.iloc[0] == 11
 
 
 def test_english_format_comma_iso_dates():
