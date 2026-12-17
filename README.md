@@ -14,6 +14,8 @@ Subscribor læser din kontoudskrift og finder selv:
 - **Stoppede betalinger**, så du kan tjekke, at noget faktisk er opsagt
 - **Hvad du sparer**, hvis du opsiger udvalgte abonnementer
 - **Næste forventede betaling** for hvert abonnement
+- **Advarsel før fornyelse**: årlige, halvårlige og kvartalsvise abonnementer, der fornyes inden for 30 dage,
+  fx "Dropbox (årlig, 1.199 kr.) fornyes om ca. 20 dage. Opsig inden da, hvis du ikke bruger det."
 
 Når du kører appen på din egen computer, forlader dine data den aldrig. Filen gemmes ikke på disk,
 analysen slettes fra hukommelsen efter højst en time, og der sendes ingen brugsstatistik til Streamlit.
@@ -32,6 +34,7 @@ analysen slettes fra hukommelsen efter højst en time, og der sendes ingen brugs
 | Finder faste betalinger automatisk | ✅ | delvist | kun BS-aftaler | ✅ |
 | Kortbetalinger (Netflix, Spotify ...) | ✅ | ✅ (som posteringer) | ❌ | ✅ |
 | Viser pris pr. år og prisstigninger | ✅ | ❌ | ❌ | delvist |
+| Advarer før dyre årlige fornyelser | ✅ | ❌ | ❌ | ❌ / delvist |
 | Samler flere banker/konti | ✅ (upload flere filer) | ❌ | ✅ | ✅ |
 | Kræver ingen login, konto eller bankadgang | ✅ | – | – | ❌ |
 
@@ -99,6 +102,8 @@ CSV-fil(er) ─▶ parser.py ─▶ [date, description, amount] ─▶ detector.
    - Hvis mindst 75 % af intervallerne passer til en frekvens (fx 30 ± 5 dage) og beløbene ligger inden for 40 % af medianen, er det et abonnement.
    - Har én butik flere abonnementer (fx to Apple-tjenester), deles gruppen op efter præcist beløb.
    - Et abonnement regnes som stoppet, hvis næste forventede betaling er udeblevet i over en halv periode.
+   - `upcoming_renewals()` finder aktive abonnementer med interval på 91 dage eller mere, hvis næste
+     betaling forventes inden for 30 dage. Månedlige udelades, fordi de fornyes hele tiden.
 3. **`app.py`** er Streamlit-brugerfladen: nøgletal, advarsler om prisstigninger, tabel med "Opsig?"-afkrydsning,
    diagram, stoppede betalinger og de konkrete posteringer bag hvert abonnement.
 
