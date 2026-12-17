@@ -15,17 +15,25 @@ Subscribor læser din kontoudskrift og finder selv:
 - **Hvad du sparer**, hvis du opsiger udvalgte abonnementer
 - **Næste forventede betaling** for hvert abonnement
 
-Alt kører lokalt. Filen gemmes ikke og sendes ingen steder hen (heller ikke brugsstatistik til Streamlit).
+Når du kører appen på din egen computer, forlader dine data den aldrig. Filen gemmes ikke på disk,
+analysen slettes fra hukommelsen efter højst en time, og der sendes ingen brugsstatistik til Streamlit.
 
-## Hvorfor ikke bare bruge en eksisterende app?
+## Hvorfor ikke bare bruge en eksisterende løsning?
 
-| | Subscribor | Bankens app | Budget-apps (fx Spiir-lignende) |
-|---|---|---|---|
-| Finder abonnementer automatisk | ✅ | ❌/delvist | ✅ |
-| Kræver ikke login/adgang til din bank | ✅ | – | ❌ (kræver bankadgang) |
-| Data forlader ikke din computer | ✅ | – | ❌ |
-| Viser prisstigninger | ✅ | ❌ | delvist |
-| Samler flere banker/konti | ✅ (upload flere filer) | ❌ | ✅ |
+- **Bankernes apps** viser dine udgifter, men de lister posteringer og kategorier for én bank ad gangen.
+  De samler ikke de faste betalinger og fortæller ikke, hvad hvert abonnement koster om året.
+- **Betalingsservice** giver et overblik over dine BS-aftaler, men kun dem. Abonnementer, der trækkes
+  på kortet (Netflix, Spotify, apps, fitness), er ikke med, og det er netop dem, man glemmer.
+- **Budget-apps** kræver adgang til din netbank via en tredjepart. Den kendte danske budget-app Spiir
+  lukkede i juni 2026, og alternativerne kræver typisk bankintegration eller en konto.
+
+| | Subscribor | Bankens app | Betalingsservice | Budget-apps |
+|---|---|---|---|---|
+| Finder faste betalinger automatisk | ✅ | delvist | kun BS-aftaler | ✅ |
+| Kortbetalinger (Netflix, Spotify ...) | ✅ | ✅ (som posteringer) | ❌ | ✅ |
+| Viser pris pr. år og prisstigninger | ✅ | ❌ | ❌ | delvist |
+| Samler flere banker/konti | ✅ (upload flere filer) | ❌ | ✅ | ✅ |
+| Kræver ingen login, konto eller bankadgang | ✅ | – | – | ❌ |
 
 ## Installation
 
@@ -55,9 +63,9 @@ Vælg gerne de seneste 12-24 måneder, så årlige abonnementer også bliver fun
 Appen genkender automatisk:
 
 - skilletegn: `;` `,` og tabulator
-- tegnsæt: UTF-8 og Windows-1252 (som mange danske banker bruger)
+- tegnsæt: UTF-8, Windows-1252 (som mange danske banker bruger) og UTF-16
 - beløb: `-1.234,56`, `-1234.56`, `1,234.56`, `kr. -99,00`
-- datoer: `31.12.2025`, `31-12-2025`, `31/12/2025`, `2025-12-31`
+- datoer: `31.12.2025`, `31-12-2025`, `31/12/2025`, `2025-12-31`, også med klokkeslæt
 - kolonnenavne: fx `Dato`/`Bogført`/`Date`, `Tekst`/`Beskrivelse`/`Description`, `Beløb`/`Amount`
 
 ## Projektstruktur
@@ -97,7 +105,7 @@ CSV-fil(er) ─▶ parser.py ─▶ [date, description, amount] ─▶ detector.
 ## Udvikling: tests, lint og typer
 
 ```bash
-uv run pytest                # 25 tests
+uv run pytest                # tests
 uv run ruff check .          # lint (regler E, F, I, UP, linjelængde 100)
 uv run ruff format --check . # formatering
 uv run pyright               # typetjek
