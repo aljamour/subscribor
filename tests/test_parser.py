@@ -51,8 +51,31 @@ def test_empty_file():
 
 
 def test_unknown_date_format():
-    with pytest.raises(CSVFormatError, match="datoformatet"):
+    with pytest.raises(CSVFormatError, match="igår"):
         load_transactions("Dato;Tekst;Beløb\nigår;Netflix;-129,00\n".encode())
+
+
+def test_date_with_time_is_accepted():
+    csv = "Dato;Tekst;Beløb\n03.11.2025 12:30;Netflix;-129,00\n".encode()
+    assert load_transactions(csv)["date"].dt.day.iloc[0] == 3
+    iso = b"Date,Text,Amount\n2025-11-03T08:15:00,Netflix,-129.00\n"
+    assert load_transactions(iso)["date"].dt.month.iloc[0] == 11
+
+
+def test_mixed_date_formats_names_the_bad_date():
+    csv = "Dato;Tekst;Beløb\n03.01.2026;A;-1,00\n04.01.2026;B;-1,00\n2026-02-03;C;-1,00\n"
+    with pytest.raises(CSVFormatError, match="2026-02-03"):
+        load_transactions(csv.encode())
+
+
+def test_excel_file_gives_clear_error():
+    with pytest.raises(CSVFormatError, match="Excel"):
+        load_transactions(b"PK\x03\x04\x14\x00\x06\x00" + bytes(200))
+
+
+def test_utf16_file_is_read():
+    csv = "Dato;Tekst;Beløb\n03.11.2025;Netflix;-129,00\n".encode("utf-16")
+    assert load_transactions(csv)["amount"].iloc[0] == -129.0
 
 
 def test_load_many_removes_overlap_but_keeps_real_duplicates():

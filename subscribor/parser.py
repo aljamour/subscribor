@@ -60,8 +60,20 @@ class CSVFormatError(ValueError):
     """Fejl med en besked, der kan vises direkte til brugeren."""
 
 
+def looks_binary(raw: bytes) -> bool:
+    """Sandt hvis filen er en Excel-fil (et zip-arkiv, starter med "PK") eller anden binær fil.
+
+    Tekstfiler indeholder ikke nul-bytes, medmindre de er UTF-16 (som starter med en BOM).
+    """
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return False
+    return raw.startswith(b"PK") or b"\x00" in raw[:1024]
+
+
 def decode_bytes(raw: bytes) -> str:
-    """Dekod filen. Danske banker bruger enten UTF-8 eller Windows-1252."""
+    """Dekod filen. Danske banker bruger UTF-8 eller Windows-1252, enkelte UTF-16."""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             return raw.decode(encoding)
@@ -113,19 +125,31 @@ def parse_amount(value: object) -> float:
     return float(text)
 
 
+def date_part(value: object) -> str:
+    """Fjern et evt. klokkeslæt: "03.01.2026 12:00" og "2026-01-03T12:00" -> kun datoen."""
+    return re.split(r"[ T]", str(value).strip(), maxsplit=1)[0]
+
+
+def parses_as(value: str, fmt: str) -> bool:
+    try:
+        datetime.strptime(value, fmt)
+        return True
+    except ValueError:
+        return False
+
+
 def detect_date_format(values: pd.Series) -> str:
     """Find det datoformat, som alle datoer i kolonnen kan læses med."""
-    sample = values.dropna().astype(str).str.strip().head(200)
-    for fmt in DATE_FORMATS:
-        try:
-            for value in sample:
-                datetime.strptime(value, fmt)
+    sample = [date_part(v) for v in values.dropna().head(200)]
+    failures = {fmt: [v for v in sample if not parses_as(v, fmt)] for fmt in DATE_FORMATS}
+    for fmt in DATE_FORMATS:  # rækkefølgen i DATE_FORMATS afgør, hvem der vinder
+        if not failures[fmt]:
             return fmt
-        except ValueError:
-            continue
+    # Intet format passede på alt. Vis den dato, der fejler for det format, der passede bedst.
+    best = min(DATE_FORMATS, key=lambda fmt: len(failures[fmt]))
     raise CSVFormatError(
-        f"Kunne ikke forstå datoformatet (fx '{sample.iloc[0]}'). "
-        "Understøttede formater er fx 31.12.2025, 31-12-2025 og 2025-12-31."
+        f"Kunne ikke forstå datoen '{failures[best][0]}'. Alle datoer skal have samme format, "
+        "fx 31.12.2025, 31-12-2025 eller 2025-12-31."
     )
 
 
@@ -139,6 +163,11 @@ def load_transactions(raw: bytes) -> pd.DataFrame:
         raise CSVFormatError("Filen er tom.")
     if len(raw) > MAX_FILE_SIZE_BYTES:
         raise CSVFormatError("Filen er for stor (max 20 MB).")
+    if looks_binary(raw):
+        raise CSVFormatError(
+            "Filen ligner en Excel- eller anden binær fil, ikke en CSV-fil. "
+            "Eksportér posteringerne som CSV fra netbanken."
+        )
 
     text = decode_bytes(raw)
     delimiter = detect_delimiter(text)
@@ -181,7 +210,7 @@ def load_transactions(raw: bytes) -> pd.DataFrame:
         try:
             rows.append(
                 {
-                    "date": datetime.strptime(str(date_value).strip(), date_format),
+                    "date": datetime.strptime(date_part(date_value), date_format),
                     "description": str(description).strip() if pd.notna(description) else "",
                     "amount": parse_amount(amount_value),
                 }
