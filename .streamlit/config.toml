@@ -2,6 +2,10 @@
 # Send ikke brugsstatistik til Streamlit: appen lover, at intet forlader maskinen.
 gatherUsageStats = false
 
+[client]
+# Vis aldrig tekniske fejldetaljer (stack traces) til brugeren.
+showErrorDetails = "none"
+
 [server]
 # Max upload i MB. Matcher grænsen i parser.py.
 maxUploadSize = 20

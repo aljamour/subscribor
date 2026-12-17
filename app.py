@@ -5,6 +5,7 @@ Start med:  streamlit run app.py
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pandas as pd
@@ -15,6 +16,7 @@ from subscribor.detector import find_subscriptions, transactions_for
 from subscribor.parser import CSVFormatError, load_many
 
 SAMPLE_FILE = Path(__file__).parent / "sample_data" / "eksempel_kontoudtog.csv"
+logger = logging.getLogger(__name__)
 
 
 def kr(value: float, decimals: int = 2) -> str:
@@ -23,9 +25,11 @@ def kr(value: float, decimals: int = 2) -> str:
     return f"{formatted} kr."
 
 
-@st.cache_data(show_spinner=False)
+# Resultatet caches, så analysen ikke køres igen ved hvert klik. ttl og max_entries sørger
+# for, at kontoudtog ikke bliver liggende i serverens hukommelse: højst 1 time og 10 filer.
+@st.cache_data(show_spinner=False, ttl="1h", max_entries=10)
 def analyse(files: tuple[tuple[str, bytes], ...]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Læs filerne og find abonnementer. Caches, så det ikke gentages ved hvert klik."""
+    """Læs filerne og find abonnementer."""
     transactions = load_many(list(files))
     return transactions, find_subscriptions(transactions)
 
@@ -42,7 +46,7 @@ def get_input_files() -> tuple[tuple[str, bytes], ...] | None:
             "Upload CSV-fil(er)", type=["csv", "txt"], accept_multiple_files=True
         )
         use_sample = st.toggle("Brug eksempeldata i stedet", value=not uploaded)
-        st.caption("🔒 Filerne behandles kun i hukommelsen og gemmes ikke.")
+        st.caption("🔒 Filerne gemmes ikke på disk og slettes fra hukommelsen efter højst en time.")
 
     if uploaded:
         return tuple((f.name, f.getvalue()) for f in uploaded)
@@ -167,6 +171,14 @@ def main() -> None:
             transactions, subscriptions = analyse(files)
     except CSVFormatError as exc:
         st.error(f"Filen kunne ikke læses: {exc}")
+        st.stop()
+    except Exception:
+        # Sidste sikkerhedsnet: brugeren skal aldrig se en stack trace. Fejlen logges til serveren.
+        logger.exception("Uventet fejl under analyse")
+        st.error(
+            "Der skete en uventet fejl under analysen af filen. "
+            "Prøv at eksportere den igen fra netbanken, eller prøv en kortere periode."
+        )
         st.stop()
 
     period = f"{transactions['date'].min():%d.%m.%Y} – {transactions['date'].max():%d.%m.%Y}"
